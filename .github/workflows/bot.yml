@@ -1,17 +1,23 @@
-
-name: FootballNama Bot
+name: FootballNama News Bot
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: footballnama-news
+  cancel-in-progress: false
 
 jobs:
-  test:
+  publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: دریافت کد
+      - name: دریافت کد مخزن
         uses: actions/checkout@v4
 
       - name: نصب پایتون
@@ -19,10 +25,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: نصب کتابخانه
-        run: pip install requests
+      - name: نصب وابستگی‌ها
+        run: pip install -r requirements.txt
 
-      - name: اجرای ربات
+      - name: اجرای ربات خبرخوان
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python bot.py
+
+      - name: ذخیره فهرست خبرهای منتشرشده
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen_articles.json
+          if ! git diff --cached --quiet; then
+            git commit -m "ذخیره شناسه خبرهای منتشرشده"
+            git push
+          fi
