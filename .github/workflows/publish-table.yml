@@ -1,24 +1,38 @@
-name: Publish Championship Tables
+name: Publish queued FootballNama posts
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "publish_queue.json"
+      - "publish_table.py"
+      - ".github/workflows/publish-table.yml"
 
 permissions:
   contents: read
 
+concurrency:
+  group: footballnama-queued-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: دریافت کد
+      - name: دریافت کد مخزن
         uses: actions/checkout@v4
+
       - name: نصب پایتون
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: نصب وابستگی‌ها
         run: pip install requests
-      - name: انتشار جدول و اطلاعیه در کانال
+
+      - name: انتشار پست در کانال
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python publish_table.py
