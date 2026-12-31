@@ -62,7 +62,7 @@ SESSION.headers.update({"User-Agent": "FootballNamaBot/2.0 (Iran football news)"
 
 def translate_to_persian(text):
     text = re.sub(r"<[^>]+>", " ", text or "")
-    text = html.unescape(re.sub(r"\\s+", " ", text)).strip()
+    text = html.unescape(re.sub(r"\s+", " ", text)).strip()
     if not text:
         return ""
     try:
