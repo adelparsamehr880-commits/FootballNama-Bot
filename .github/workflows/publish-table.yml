@@ -17,10 +17,15 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: دریافت کد مخزن
         uses: actions/checkout@v4
+
+      - name: نصب فونت فارسی
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core
 
       - name: نصب پایتون
         uses: actions/setup-python@v5
@@ -28,9 +33,9 @@ jobs:
           python-version: "3.11"
 
       - name: نصب وابستگی‌ها
-        run: pip install requests
+        run: pip install requests pillow arabic-reshaper python-bidi
 
-      - name: انتشار پست در کانال
+      - name: ساخت تصویر جدول و انتشار در کانال
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python publish_table.py
