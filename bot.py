@@ -48,6 +48,7 @@ IRAN_QUERIES = [
     "site:tasnimnews.com فوتبال ایران",
     "site:mehrnews.com فوتبال ایران",
     "site:irna.ir فوتبال ایران",
+    "site:akharinkhabar.ir/sport فوتبال ایران نقل و انتقالات لیگ برتر",
 ]
 FOREIGN_QUERIES = [
     "football latest news transfer results",
