@@ -121,18 +121,21 @@ IRAN_EXCLUSIONS = ["والیبال", "کشتی", "بسکتبال", "فوتسال
 
 def is_relevant_football_article(title, summary, category, feed_name):
     text = (title + " " + summary).lower()
-    context = (text + " " + feed_name).lower()
-    if any(term in text for term in IRAN_EXCLUSIONS) and not any(
-        term in text for term in ["فوتبال", "football", "soccer"]
-    ):
-        return False
+    football_signals = ["فوتبال", "football", "soccer", "لیگ برتر", "جام حذفی"]
+    non_football_signals = ["والیبال", "کشتی", "بسکتبال", "فوتسال بانوان", "فوتبال آمریکایی"]
 
+    # همه خوراک‌های گروه ایران از جست‌وجوهای مشخص فوتبال ایران، باشگاه‌ها
+    # و لژیونرهای ایرانی ساخته شده‌اند؛ عنوان خبر لزوماً واژه فوتبال ندارد.
+    # بنابراین برای خوراک داخلی به زمینه جست‌وجو اعتماد می‌کنیم و فقط
+    # خبرهای آشکارا مربوط به ورزش دیگر را کنار می‌گذاریم.
     if category == "iran":
-        # جست‌وجوهای اختصاصی باشگاه‌ها ممکن است عنوانی بدون واژه «فوتبال»
-        # برگردانند؛ نام باشگاه/بازیکن در عنوان یا خود عبارت جست‌وجو کافی است.
-        return any(term.lower() in context for term in IRAN_FOOTBALL_MARKERS)
+        if any(term in text for term in non_football_signals) and not any(
+            term in text for term in football_signals
+        ):
+            return False
+        return True
 
-    # خبر خارجی باید در خود عنوان یا خلاصه، نشانه روشن فوتبال داشته باشد.
+    # خبر خارجی فقط با نشانه روشن فوتبال در عنوان یا خلاصه پذیرفته می‌شود.
     return any(term in text for term in FOOTBALL_TERMS)
 
 def collect_articles():
