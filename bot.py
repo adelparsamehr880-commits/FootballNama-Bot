@@ -105,6 +105,30 @@ def parse_date(entry):
         return datetime.fromtimestamp(time.mktime(parsed), timezone.utc)
     return datetime.now(timezone.utc)
 
+IRAN_FOOTBALL_MARKERS = [
+    "پرسپولیس", "استقلال", "سپاهان", "تراکتور", "فولاد", "ملوان",
+    "گل گهر", "گل‌گهر", "چادرملو", "لیگ برتر", "جام حذفی", "تیم ملی",
+    "فدراسیون فوتبال", "لژیونر", "طارمی", "آزمون", "جهانبخش", "قایدی",
+    "محبی", "کنعانی", "بیرانوند", "یحیی", "اسکوچیچ", "قلعه نویی",
+    "فوتبال ایران", "باشگاه فوتبال", "دروازه بان", "مهاجم", "مدافع",
+]
+FOOTBALL_TERMS = [
+    "فوتبال", "لیگ", "باشگاه", "مهاجم", "مدافع", "دروازه بان", "گل ",
+    "پاس گل", "سرمربی", "بازیکن", "جام", "football", "soccer", "premier league",
+    "champions league", "striker", "goalkeeper", "transfer", "manager",
+]
+IRAN_EXCLUSIONS = ["والیبال", "کشتی", "بسکتبال", "فوتسال بانوان", "فوتبال آمریکایی"]
+
+def is_relevant_football_article(title, summary, category):
+    text = (title + " " + summary).lower()
+    if not any(term in text for term in FOOTBALL_TERMS):
+        return False
+    if any(term in text for term in IRAN_EXCLUSIONS) and not any(term in text for term in ["فوتبال", "football", "soccer"]):
+        return False
+    if category == "iran":
+        return any(term.lower() in text for term in IRAN_FOOTBALL_MARKERS)
+    return True
+
 def collect_articles():
     articles = []
     cutoff = datetime.now(timezone.utc) - timedelta(hours=MAX_AGE_HOURS)
@@ -127,6 +151,8 @@ def collect_articles():
                 publisher = clean_text(publisher) or feed_name
                 identity = entry.get("id") or entry.get("guid") or link
                 summary = clean_text(entry.get("summary", "") or entry.get("description", ""))
+                if not is_relevant_football_article(title, summary, category):
+                    continue
                 articles.append({
                     "id": str(identity), "source": publisher, "title": title,
                     "summary": summary, "link": link, "published": published,
