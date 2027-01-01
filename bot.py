@@ -66,7 +66,7 @@ SESSION.headers.update({"User-Agent": "Mozilla/5.0 FootballNamaBot/3.0"})
 
 def clean_text(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
-    return html.unescape(re.sub(r"\\s+", " ", value)).strip()
+    return html.unescape(re.sub(r"\s+", " ", value)).strip()
 
 def translate_to_persian(value):
     value = clean_text(value)
@@ -119,14 +119,19 @@ FOOTBALL_TERMS = [
 ]
 IRAN_EXCLUSIONS = ["والیبال", "کشتی", "بسکتبال", "فوتسال بانوان", "فوتبال آمریکایی"]
 
-def is_relevant_football_article(title, summary, category):
+def is_relevant_football_article(title, summary, category, feed_name):
+    # عنوان بعضی خبرهای RSS انگلیسی است؛ موضوع جست‌وجوی ایران را هم
+    # برای تشخیص فوتبال در نظر می‌گیریم تا خبر داخلی به‌اشتباه خارجی نشود.
     text = (title + " " + summary).lower()
-    if not any(term in text for term in FOOTBALL_TERMS):
+    context = (text + " " + feed_name).lower()
+    if not any(term in context for term in FOOTBALL_TERMS):
         return False
-    if any(term in text for term in IRAN_EXCLUSIONS) and not any(term in text for term in ["فوتبال", "football", "soccer"]):
+    if any(term in text for term in IRAN_EXCLUSIONS) and not any(
+        term in text for term in ["فوتبال", "football", "soccer"]
+    ):
         return False
-    if category == "iran":
-        return any(term.lower() in text for term in IRAN_FOOTBALL_MARKERS)
+    # دسته‌بندی داخلی/خارجی از خوراک جست‌وجو می‌آید؛ خبرهای خوراک داخلی
+    # با شرط وجود نشانه نام تیم در عنوان حذف نمی‌شوند.
     return True
 
 def collect_articles():
@@ -151,7 +156,7 @@ def collect_articles():
                 publisher = clean_text(publisher) or feed_name
                 identity = entry.get("id") or entry.get("guid") or link
                 summary = clean_text(entry.get("summary", "") or entry.get("description", ""))
-                if not is_relevant_football_article(title, summary, category):
+                if not is_relevant_football_article(title, summary, category, feed_name):
                     continue
                 articles.append({
                     "id": str(identity), "source": publisher, "title": title,
