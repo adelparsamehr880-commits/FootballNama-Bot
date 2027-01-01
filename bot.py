@@ -120,19 +120,20 @@ FOOTBALL_TERMS = [
 IRAN_EXCLUSIONS = ["والیبال", "کشتی", "بسکتبال", "فوتسال بانوان", "فوتبال آمریکایی"]
 
 def is_relevant_football_article(title, summary, category, feed_name):
-    # عنوان بعضی خبرهای RSS انگلیسی است؛ موضوع جست‌وجوی ایران را هم
-    # برای تشخیص فوتبال در نظر می‌گیریم تا خبر داخلی به‌اشتباه خارجی نشود.
     text = (title + " " + summary).lower()
     context = (text + " " + feed_name).lower()
-    if not any(term in context for term in FOOTBALL_TERMS):
-        return False
     if any(term in text for term in IRAN_EXCLUSIONS) and not any(
         term in text for term in ["فوتبال", "football", "soccer"]
     ):
         return False
-    # دسته‌بندی داخلی/خارجی از خوراک جست‌وجو می‌آید؛ خبرهای خوراک داخلی
-    # با شرط وجود نشانه نام تیم در عنوان حذف نمی‌شوند.
-    return True
+
+    if category == "iran":
+        # جست‌وجوهای اختصاصی باشگاه‌ها ممکن است عنوانی بدون واژه «فوتبال»
+        # برگردانند؛ نام باشگاه/بازیکن در عنوان یا خود عبارت جست‌وجو کافی است.
+        return any(term.lower() in context for term in IRAN_FOOTBALL_MARKERS)
+
+    # خبر خارجی باید در خود عنوان یا خلاصه، نشانه روشن فوتبال داشته باشد.
+    return any(term in text for term in FOOTBALL_TERMS)
 
 def collect_articles():
     articles = []
