@@ -19,66 +19,74 @@ MAX_AGE_HOURS = 72
 HISTORY_WINDOW = 30
 MAX_FOREIGN_SHARE = 0.10
 
-# جست‌وجوهای خبری فارسی برای پوشش فوتبال ایران
+# جست‌وجوهای متعدد و مستقل برای افزایش پوشش خبرهای روز فوتبال ایران
 IRAN_QUERIES = [
-    "فوتبال ایران لیگ برتر نتایج مسابقات",
+    "فوتبال ایران لیگ برتر آخرین اخبار",
     "نقل و انتقالات فوتبال ایران لیگ برتر",
     "حواشی فوتبال ایران باشگاه های لیگ برتر",
-    "لژیونرهای ایرانی گل پاس گل",
-    "خلاصه بازی لژیونرهای ایرانی فوتبال",
-    "استقلال پرسپولیس سپاهان تراکتور لیگ برتر فوتبال",
-    "فولاد گل گهر چادرملو ملوان لیگ برتر فوتبال ایران",
+    "پرسپولیس آخرین اخبار باشگاه",
+    "استقلال آخرین اخبار باشگاه فوتبال",
+    "سپاهان آخرین اخبار فوتبال",
+    "تراکتور آخرین اخبار فوتبال",
+    "فولاد خوزستان آخرین اخبار فوتبال",
+    "ملوان آخرین اخبار لیگ برتر",
+    "گل گهر سیرجان اخبار فوتبال",
+    "چادرملو اردکان اخبار فوتبال",
     "شش تیم بالای جدول لیگ برتر فوتبال ایران",
+    "لژیونرهای ایرانی گل پاس گل",
+    "مهدی طارمی اخبار اینتر گل پاس گل",
+    "سردار آزمون اخبار گل پاس گل",
+    "علیرضا جهانبخش اخبار فوتبال",
+    "خلاصه بازی لژیونرهای ایرانی",
+    "جام حذفی فوتبال ایران نتایج",
+    "تیم ملی فوتبال ایران اخبار",
+    "site:football360.ir فوتبال ایران",
+    "site:khabarvarzeshi.com فوتبال ایران",
+    "site:fc-perspolis.com پرسپولیس",
+    "site:varzesh3.com فوتبال ایران لیگ برتر",
+    "site:isna.ir فوتبال ایران لیگ برتر",
+    "site:tasnimnews.com فوتبال ایران",
+    "site:mehrnews.com فوتبال ایران",
+    "site:irna.ir فوتبال ایران",
+]
+FOREIGN_QUERIES = [
+    "football latest news transfer results",
+    "UEFA Champions League latest football news",
 ]
 
 def google_news_url(query):
-    q = quote(query + " when:7d")
+    q = quote(query + " when:3d")
     return f"https://news.google.com/rss/search?q={q}&hl=fa&gl=IR&ceid=IR:fa"
 
-FEEDS = [(f"Google News | {q}", google_news_url(q)) for q in IRAN_QUERIES] + [
-    ("BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml"),
-    ("The Guardian", "https://www.theguardian.com/football/rss"),
-]
-
-IRAN_TERMS = [
-    "ایران", "ایرانی", "لیگ برتر", "جام حذفی", "استقلال", "پرسپولیس",
-    "سپاهان", "تراکتور", "فولاد", "ملوان", "گل گهر", "چادرملو",
-    "خیبر", "شمس آذر", "آلومینیوم", "ذوب آهن", "نساجی", "مس رفسنجان",
-    "هوادار", "استقلال خوزستان", "پیکان", "فجر سپاسی", "لژیونر",
-    "مهدی طارمی", "سردار آزمون", "علیرضا جهانبخش", "اللهیار صیادمنش",
-    "سامان قدوس", "محمد محبی", "امیرحسین حسین زاده", "قایدی", "آزمون",
-    "طارمی", "جهانبخش", "قدوس", "صیادمنش", "قهرمانی ایران",
-]
-FOREIGN_TERMS = [
-    "premier league", "champions league", "la liga", "serie a", "bundesliga",
-    "ligue 1", "fa cup", "real madrid", "barcelona", "manchester city",
-    "manchester united", "liverpool", "arsenal", "chelsea", "bayern",
-    "psg", "juventus", "inter milan",
-]
+FEEDS = [(f"Google News: {q}", google_news_url(q), "iran") for q in IRAN_QUERIES]
+FEEDS += [(f"Google News: {q}", google_news_url(q), "foreign") for q in FOREIGN_QUERIES]
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "FootballNamaBot/2.0 (Iran football news)"})
+SESSION.headers.update({"User-Agent": "Mozilla/5.0 FootballNamaBot/3.0"})
 
+def clean_text(value):
+    value = re.sub(r"<[^>]+>", " ", value or "")
+    return html.unescape(re.sub(r"\\s+", " ", value)).strip()
 
-def translate_to_persian(text):
-    text = re.sub(r"<[^>]+>", " ", text or "")
-    text = html.unescape(re.sub(r"\s+", " ", text)).strip()
-    if not text:
+def translate_to_persian(value):
+    value = clean_text(value)
+    if not value:
         return ""
+    # متن فارسی را دوباره ترجمه نمی‌کنیم.
+    if re.search(r"[آ-ی]", value):
+        return value
     try:
         response = SESSION.get(
             "https://translate.googleapis.com/translate_a/single",
-            params={"client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": text[:3500]},
+            params={"client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": value[:3500]},
             timeout=15,
         )
         response.raise_for_status()
         data = response.json()
-        translated = "".join(part[0] for part in data[0] if part and part[0])
-        return translated.strip() or text
+        return "".join(part[0] for part in data[0] if part and part[0]).strip() or value
     except Exception as exc:
-        print(f"ترجمه در دسترس نبود: {exc}")
-        return text
-
+        print(f"هشدار ترجمه: {exc}")
+        return value
 
 def load_json(path, default):
     try:
@@ -87,20 +95,9 @@ def load_json(path, default):
     except (FileNotFoundError, json.JSONDecodeError):
         return default
 
-
 def save_json(path, data):
     with open(path, "w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=2)
-
-
-def classify_article(article):
-    text = (article.get("title", "") + " " + article.get("summary", "")).lower()
-    iran_hits = sum(1 for term in IRAN_TERMS if term.lower() in text)
-    foreign_hits = sum(1 for term in FOREIGN_TERMS if term in text)
-    if iran_hits:
-        return "iran"
-    return "foreign"
-
 
 def parse_date(entry):
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
@@ -108,46 +105,49 @@ def parse_date(entry):
         return datetime.fromtimestamp(time.mktime(parsed), timezone.utc)
     return datetime.now(timezone.utc)
 
-
 def collect_articles():
     articles = []
     cutoff = datetime.now(timezone.utc) - timedelta(hours=MAX_AGE_HOURS)
-    for source, url in FEEDS:
+    fetched = 0
+    for feed_name, url, category in FEEDS:
         try:
             response = SESSION.get(url, timeout=20)
             response.raise_for_status()
             feed = feedparser.parse(response.content)
-            if getattr(feed, "bozo", False):
-                print(f"هشدار در خواندن خوراک {source}: {feed.get('bozo_exception')}")
             for entry in feed.entries:
+                title = clean_text(entry.get("title", ""))
                 link = entry.get("link", "").strip()
-                title = entry.get("title", "").strip()
-                if not link or not title:
+                if not title or not link:
                     continue
                 published = parse_date(entry)
                 if published < cutoff:
                     continue
+                fetched += 1
+                publisher = entry.get("source", {}).get("title", "") if isinstance(entry.get("source"), dict) else ""
+                publisher = clean_text(publisher) or feed_name
                 identity = entry.get("id") or entry.get("guid") or link
-                summary = entry.get("summary", "") or entry.get("description", "")
-                article = {
-                    "id": str(identity), "source": source, "title": title,
+                summary = clean_text(entry.get("summary", "") or entry.get("description", ""))
+                articles.append({
+                    "id": str(identity), "source": publisher, "title": title,
                     "summary": summary, "link": link, "published": published,
-                }
-                article["category"] = "iran" if source.startswith("Google News") else classify_article(article)
-                # خوراک‌های Google News با جست‌وجوی هدفمند فوتبال ایران ساخته شده‌اند؛
-                # صورت نوشتاری نام تیم‌ها و بازیکنان در تیترها متفاوت است، پس خبرها را
-                # صرفاً به‌دلیل نبود یک کلیدواژه ثابت حذف نمی‌کنیم.
-                articles.append(article)
+                    "category": category,
+                })
         except Exception as exc:
-            print(f"خطا در دریافت {source}: {exc}")
-    articles.sort(key=lambda item: item["published"], reverse=True)
-    return articles
+            print(f"خطا در دریافت {feed_name}: {exc}")
+    # حذف خبرهای تکراری که در چند جست‌وجو دیده شده‌اند
+    unique = {}
+    for article in articles:
+        key = article["link"].split("?")[0].rstrip("/")
+        if key not in unique or article["published"] > unique[key]["published"]:
+            unique[key] = article
+    result = sorted(unique.values(), key=lambda item: item["published"], reverse=True)
+    print(f"خبرهای دریافت‌شده از خوراک‌ها: {fetched} | پس از حذف تکراری‌ها: {len(result)}")
+    return result
 
-
-def send_message(text):
+def send_message(message):
     response = SESSION.post(
         f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-        json={"chat_id": CHANNEL, "text": text, "parse_mode": "HTML",
+        json={"chat_id": CHANNEL, "text": message, "parse_mode": "HTML",
               "disable_web_page_preview": False},
         timeout=25,
     )
@@ -157,68 +157,61 @@ def send_message(text):
         raise RuntimeError(f"Telegram API error: {result}")
     return result
 
-
 def make_post(article):
     title = html.escape(translate_to_persian(article["title"]))
-    summary = html.escape(translate_to_persian(article["summary"])[:700].strip())
+    summary = html.escape(translate_to_persian(article["summary"])[:650].strip())
     source = html.escape(article["source"])
     link = html.escape(article["link"], quote=True)
-    category_label = "فوتبال ایران" if article["category"] == "iran" else "فوتبال جهان"
-    message = f"🇮🇷 <b>{category_label}</b>\n⚽ <b>{title}</b>\n\n"
+    label = "فوتبال ایران" if article["category"] == "iran" else "فوتبال جهان"
+    message = f"🇮🇷 <b>{label}</b>\n⚽ <b>{title}</b>\n\n"
     if summary:
         message += f"{summary}\n\n"
-    message += f"منبع: {source}\n"
-    message += f'🔗 <a href="{link}">متن کامل خبر</a>\n\n'
-    message += "<i>فوتبال‌نما | اولویت با فوتبال ایران</i>"
+    message += f"منبع: {source}\n🔗 <a href=\"{link}\">متن کامل خبر</a>\n\n"
+    message += "<i>فوتبال‌نما | رسانه هواداران فوتبال</i>"
     return message
-
 
 def main():
     if not TOKEN:
-        sys.exit("خطا: رمز ربات در تنظیمات مخزن تعریف نشده است.")
+        sys.exit("خطا: TELEGRAM_BOT_TOKEN در GitHub Secrets تنظیم نشده است.")
     seen = set(load_json(STATE_FILE, []))
-    history = load_json(HISTORY_FILE, [])
-    history = history[-HISTORY_WINDOW:]
+    history = load_json(HISTORY_FILE, [])[-HISTORY_WINDOW:]
     articles = collect_articles()
     fresh = [a for a in articles if a["id"] not in seen]
     iran_news = [a for a in fresh if a["category"] == "iran"]
     foreign_news = [a for a in fresh if a["category"] == "foreign"]
-
     selected = iran_news[:MAX_POSTS_PER_RUN]
     remaining = MAX_POSTS_PER_RUN - len(selected)
 
-    # سهم خبر خارجی در پنجره ۳۰ پست اخیر حداکثر ۱۰٪ نگه داشته می‌شود.
     foreign_count = sum(1 for item in history if item == "foreign")
-    total_after = len(history)
-    while remaining > 0 and foreign_news:
-        projected_foreign = foreign_count + 1
-        projected_total = total_after + 1
-        if projected_foreign / projected_total <= MAX_FOREIGN_SHARE:
+    total_count = len(history)
+    while remaining and foreign_news:
+        if (foreign_count + 1) / max(total_count + 1, 1) <= MAX_FOREIGN_SHARE:
             selected.append(foreign_news.pop(0))
             foreign_count += 1
-            total_after += 1
+            total_count += 1
             remaining -= 1
         else:
             break
 
+    print(f"خبر تازه: {len(fresh)} | داخلی: {len(iran_news)} | خارجی: {len(foreign_news)} | انتخاب‌شده: {len(selected)}")
     if not selected:
-        print("خبر تازه و واجد شرایطی برای انتشار پیدا نشد.")
+        print("علت عدم انتشار: خبر تازه و واجد شرایطی در خوراک‌های بررسی‌شده باقی نمانده است.")
         return
 
     posted = 0
     for article in selected:
-        send_message(make_post(article))
+        result = send_message(make_post(article))
+        message_id = result.get("result", {}).get("message_id")
         seen.add(article["id"])
         history.append(article["category"])
         history = history[-HISTORY_WINDOW:]
         posted += 1
-        print(f"منتشر شد [{article['category']}]: {article['title']}")
+        print(f"انتشار تأیید شد: message_id={message_id} | منبع={article['source']} | عنوان={article['title']}")
         time.sleep(2)
 
-    save_json(STATE_FILE, sorted(seen)[-3000:])
+    save_json(STATE_FILE, sorted(seen)[-5000:])
     save_json(HISTORY_FILE, history)
-    print(f"تعداد خبرهای منتشرشده: {posted}")
-
+    print(f"گزارش نهایی: {posted} خبر با پاسخ موفق Telegram API منتشر شد.")
 
 if __name__ == "__main__":
     main()
