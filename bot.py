@@ -134,9 +134,9 @@ def collect_articles():
                     "summary": summary, "link": link, "published": published,
                 }
                 article["category"] = "iran" if source.startswith("Google News") else classify_article(article)
-                # فقط خبرهایی که نشانه روشن ارتباط با فوتبال ایران دارند در صف داخلی قرار می‌گیرند.
-                if source.startswith("Google News") and classify_article(article) != "iran":
-                    continue
+                # خوراک‌های Google News با جست‌وجوی هدفمند فوتبال ایران ساخته شده‌اند؛
+                # صورت نوشتاری نام تیم‌ها و بازیکنان در تیترها متفاوت است، پس خبرها را
+                # صرفاً به‌دلیل نبود یک کلیدواژه ثابت حذف نمی‌کنیم.
                 articles.append(article)
         except Exception as exc:
             print(f"خطا در دریافت {source}: {exc}")
