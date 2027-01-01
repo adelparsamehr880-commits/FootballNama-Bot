@@ -205,9 +205,47 @@ def make_post(article):
     message += "<i>فوتبال‌نما | رسانه هواداران فوتبال</i>"
     return message
 
+def publish_manual_queue():
+    queue_file = "manual_queue.json"
+    queue = load_json(queue_file, [])
+    if not queue:
+        print("صف انتشار دستی خالی است.")
+        return 0
+    remaining = []
+    posted = 0
+    for article in queue:
+        try:
+            title = html.escape(clean_text(article.get("title", "")))
+            url = html.escape(article.get("url", ""), quote=True)
+            source = html.escape(article.get("source", "آخرین خبر"))
+            category = html.escape(article.get("category", "فوتبال ایران"))
+            if not title or not url:
+                continue
+            message = (
+                f"🇮🇷 <b>{category}</b>\n"
+                f"⚽ <b>{title}</b>\n\n"
+                f"منبع: {source}\n"
+                f"🔗 <a href=\"{url}\">متن کامل خبر</a>\n\n"
+                "<i>فوتبال‌نما | رسانه هواداران فوتبال</i>"
+            )
+            result = send_message(message)
+            message_id = result.get("result", {}).get("message_id")
+            posted += 1
+            print(f"انتشار خبر دستی تأیید شد: message_id={message_id} | {title}")
+            time.sleep(2)
+        except Exception as exc:
+            print(f"انتشار خبر دستی ناموفق بود و در صف باقی می‌ماند: {exc}")
+            remaining.append(article)
+    save_json(queue_file, remaining)
+    print(f"گزارش خبرهای دستی: {posted} منتشر شد | {len(remaining)} در صف باقی ماند.")
+    return posted
+
 def main():
     if not TOKEN:
         sys.exit("خطا: TELEGRAM_BOT_TOKEN در GitHub Secrets تنظیم نشده است.")
+    manual_posted = publish_manual_queue()
+    if manual_posted:
+        return
     seen = set(load_json(STATE_FILE, []))
     history = load_json(HISTORY_FILE, [])[-HISTORY_WINDOW:]
     articles = collect_articles()
